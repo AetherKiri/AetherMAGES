@@ -774,9 +774,10 @@ VmInstruction(InstSystemMes) {
           if (unk02 == 1) {
             PopExpression(unk03);
           }
-          if (rawMode & 0x40) {
-            // Buffer override is consumed; separate-bank lookup is not implemented.
-            PopExpression(bufId);
+          // Preserve upstream's operand handling for the other instruction sets.
+          [[maybe_unused]] int bufId = 0;
+          if ((type >> 6) & 1) {
+            bufId = ExpressionEval(thread);
           }
         }
         PopExpression(stringNum);

@@ -236,8 +236,10 @@ void Shutdown() {
 #ifdef IMPACTO_HOST_GPU
   // No loader may still write into a scene when its renderables are released.
   WorkQueue::StopWorkQueue();
-#endif
+#else
+  // The embedded host supplies runtime-only renderer, audio and window settings.
   UserConfig::WriteUserConfig();
+#endif
   if (+Profile::Game::GameFeatures & +GameFeature::Audio) {
     Audio::AudioShutdown();
   }
