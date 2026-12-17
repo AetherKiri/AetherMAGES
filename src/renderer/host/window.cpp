@@ -30,12 +30,13 @@ RectF BaseWindow::GetScaledViewport() {
   viewport.Height *= RenderScale;
   return viewport;
 }
-void BaseWindow::ApplyWindowSettings() {
+void BaseWindow::Update() { UpdateImpl(); }
+void BaseWindow::ApplyWindowSettings(bool) {
   const auto& settings = UserConfig::ActiveGameSettings();
   SetDimensions(settings.ResolutionWidth.value_or(WindowWidth),
                 settings.ResolutionHeight.value_or(WindowHeight), 0, 1.0f);
 }
-bool HandleWindowEvents(SDL_Event const* event) {
+bool BaseWindow::HandleWindowEvents(SDL_Event const* event) {
   if (event->type == SDL_EVENT_WINDOW_FOCUS_LOST || event->type == SDL_EVENT_WINDOW_HIDDEN) {
     Input::ClearTouch();
     return true;

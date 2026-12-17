@@ -18,6 +18,8 @@ class SysMesBox : public UI::SysMesBox {
   void AddChoice(Vm::BufferOffsetContext ctx) override;
 
  private:
+  void AddMessageItems() override;
+  void AddChoiceItems() override;
   std::vector<ProcessedTextGlyph> Layout(Vm::BufferOffsetContext ctx);
   void FocusChoice(Widget* choice);
 };

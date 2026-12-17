@@ -117,7 +117,7 @@ void TextParser::ParseStringToken<STT_RubyTextEnd>(const StringToken& token) {
 
 template <>
 void TextParser::ParseStringToken<STT_SetFontSize>(const StringToken& token) {
-  FontSize = ModeInfo.TextGlyphSize.y * (token.Val_Uint16 / SetFontSizeRatio);
+  FontSize = ModeInfo.TextGlyphSize.y * (token.Val_Int / SetFontSizeRatio);
 }
 
 template <>
@@ -133,12 +133,12 @@ void TextParser::ParseStringToken<STT_CenterText>(const StringToken& token) {
 
 template <>
 void TextParser::ParseStringToken<STT_SetTopMargin>(const StringToken& token) {
-  CurrentLineTopMargin = token.Val_Uint16;
+  CurrentLineTopMargin = static_cast<float>(token.Val_Int);
 }
 
 template <>
 void TextParser::ParseStringToken<STT_SetLeftMargin>(const StringToken& token) {
-  float addX = token.Val_Uint16;
+  float addX = static_cast<float>(token.Val_Int);
   if (CurrentX + addX > ModeInfo.MaxLineWidth) {
     FinishLine(Glyphs.size());
     addX -= (ModeInfo.MaxLineWidth - CurrentX);
@@ -153,11 +153,12 @@ void TextParser::ParseStringToken<STT_SetLeftMargin>(const StringToken& token) {
 
 template <>
 void TextParser::ParseStringToken<STT_UnlockTip>(const StringToken& token) {
-  if (!TipsSystem::GetTipLockedState(token.Val_Uint16)) return;
+  if (!TipsSystem::GetTipLockedState(token.Val_Int)) return;
 
-  TipsSystem::SetTipLockedState(token.Val_Uint16, false);
-  TipsNotification::AddTip(token.Val_Uint16);
-  TipsSystem::GetNewTipsIndices().push_back(token.Val_Uint16);
+  TipsSystem::SetTipLockedState(token.Val_Int, false);
+  TipsNotification::AddTip(token.Val_Int);
+  TipsSystem::GetNewTipsIndices().push_back(
+      static_cast<uint16_t>(token.Val_Int));
 }
 
 template <>
@@ -186,14 +187,27 @@ template <>
 void TextParser::ParseStringToken<STT_Character>(const StringToken& token) {
   switch (ParsingState) {
     case TextParsingState::Name: {
-      NameCode.back() = SDL_Swap16(token.Val_Uint16 | 0x8000);
+      uint32_t val{};
+      if (Profile::Vm::StringEncodingType ==
+          Profile::Vm::StringUnitEncoding::Uint32) {
+        val = SDL_Swap32(token.Val_Int | 0x80000000);
+      } else {
+        val = SDL_Swap16(static_cast<uint16_t>(token.Val_Int) | 0x8000);
+      }
+      NameCode.back() = val;
       NameCode.emplace_back(STT_EndOfString);
       return;
     }
 
     case TextParsingState::RubyAnnotation: {
-      RubyChunks.back().RawText.push_back(
-          SDL_Swap16(token.Val_Uint16 | 0x8000));
+      uint32_t val{};
+      if (Profile::Vm::StringEncodingType ==
+          Profile::Vm::StringUnitEncoding::Uint32) {
+        val = SDL_Swap32(token.Val_Int | 0x80000000);
+      } else {
+        val = SDL_Swap16(static_cast<uint16_t>(token.Val_Int) | 0x8000);
+      }
+      RubyChunks.back().RawText.push_back(val);
       return;
     }
 
@@ -201,7 +215,7 @@ void TextParser::ParseStringToken<STT_Character>(const StringToken& token) {
     case TextParsingState::RubyBase: {
       // TODO respect TA_Center
       // TODO what to do about left margin if text alignment is center?
-      const uint32_t glyphId = token.Val_Uint16;
+      const uint32_t glyphId = token.Val_Int;
       const auto& glyph = Glyphs.emplace_back(DialogueFont->PlaceGlyph(
           glyphId, {ModeInfo.WindowPos.x + CurrentX, 0.0f}, FontSize,
           CurrentColors, 1.0f));
@@ -275,7 +289,22 @@ void TextParser::FinishLine(const size_t nextLineStart, const bool force) {
     if (chunk.FirstBaseCharacter >= nextLineStart) break;
     hasRuby = true;
 
-    Vm::Sc3Stream rubyText(chunk.RawText.data());
+    // TODO: Handle different text encodings more elegantly (UTF-8 style?)
+    Vm::Sc3Stream rubyText(nullptr);
+    std::vector<uint16_t> chunk16bit;
+
+    if (Profile::Vm::StringEncodingType ==
+        Profile::Vm::StringUnitEncoding::Uint16) {
+      chunk16bit.reserve(chunk.RawText.size());
+      std::transform(chunk.RawText.begin(), chunk.RawText.end(),
+                     std::back_inserter(chunk16bit), [](const uint32_t& elem) {
+                       return static_cast<uint16_t>(elem & 0xFFFF);
+                     });
+
+      rubyText = Vm::Sc3Stream(chunk16bit.data());
+    } else {
+      rubyText = Vm::Sc3Stream(chunk.RawText.data());
+    }
 
     const std::span<const ProcessedTextGlyph> base =
         std::span(Glyphs.begin() + chunk.FirstBaseCharacter, chunk.BaseLength);
@@ -394,7 +423,22 @@ void TextParser::FinishName() {
     return;
   }
 
-  Vm::Sc3Stream nameStream(NameCode.data());
+  Vm::Sc3Stream nameStream(nullptr);
+  std::vector<uint16_t> name16bit;
+
+  if (Profile::Vm::StringEncodingType ==
+      Profile::Vm::StringUnitEncoding::Uint16) {
+    name16bit.reserve(NameCode.size());
+    std::transform(NameCode.begin(), NameCode.end(),
+                   std::back_inserter(name16bit), [](const uint32_t& elem) {
+                     return static_cast<uint16_t>(elem & 0xFFFF);
+                   });
+
+    nameStream = Vm::Sc3Stream(name16bit.data());
+  } else {
+    nameStream = Vm::Sc3Stream(NameCode.data());
+  }
+
   const float nameWidth = TextGetPlainLineWidth(nameStream, *DialogueFont,
                                                 ModeInfo.NameGlyphSize.y);
 
@@ -546,7 +590,12 @@ void TextParser::FinishName() {
       break;
   }
 
-  nameStream = Vm::Sc3Stream(NameCode.data());
+  if (Profile::Vm::StringEncodingType ==
+      Profile::Vm::StringUnitEncoding::Uint16) {
+    nameStream = Vm::Sc3Stream(name16bit.data());
+  } else {
+    nameStream = Vm::Sc3Stream(NameCode.data());
+  }
   Name = TextLayoutPlainLine(nameStream, NameCode.size() - 1, *DialogueFont,
                              ModeInfo.NameGlyphSize.y, ColorTable[0], 1.0f, pos,
                              TextAlignment::Left);
@@ -565,7 +614,7 @@ void TextParser::ParseStringToken<STT_GetHardcodedValue>(
   // ASCII charset ("_0123456789ABC..." index = glyph id, DAT_004f1d51).
   if (Profile::Vm::GameInstructionSet != Vm::InstructionSet::MO8) return;
 
-  const int value = ScrWork[token.Val_Uint16];
+  const int value = ScrWork[token.Val_Int];
   const std::string str = std::to_string(value);
   constexpr std::string_view Charset =
       "_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -800,6 +849,69 @@ void TipsTextParser::ParseString(TipsPage& page, Vm::Sc3VmThread* string) {
 
   Glyphs.swap(page.Glyphs);
   RubyChunks.swap(page.RubyChunks);
+}
+
+void SystemMessageTextParser::ParseString(Vm::Sc3VmThread* string) {
+  using TokenParserProc = auto (TextParser::*)(const StringToken&)->void;
+  constexpr static auto tokenParserLUT = []() {
+    magic_enum::containers::array<StringTokenType, TokenParserProc> lut;
+    lut.fill(nullptr);
+
+    lut[STT_LineBreak] =
+        &SystemMessageTextParser::ParseStringToken<STT_LineBreak>;
+    lut[STT_SetColor] =
+        &SystemMessageTextParser::ParseStringToken<STT_SetColor>;
+    lut[STT_RubyBaseStart] =
+        &SystemMessageTextParser::ParseStringToken<STT_RubyBaseStart>;
+    lut[STT_RubyTextStart] =
+        &SystemMessageTextParser::ParseStringToken<STT_RubyTextStart>;
+    lut[STT_RubyTextEnd] =
+        &SystemMessageTextParser::ParseStringToken<STT_RubyTextEnd>;
+    lut[STT_SetFontSize] =
+        &SystemMessageTextParser::ParseStringToken<STT_SetFontSize>;
+    lut[STT_CenterText] =
+        &SystemMessageTextParser::ParseStringToken<STT_CenterText>;
+    lut[STT_SetTopMargin] =
+        &SystemMessageTextParser::ParseStringToken<STT_SetTopMargin>;
+    lut[STT_SetLeftMargin] =
+        &SystemMessageTextParser::ParseStringToken<STT_SetLeftMargin>;
+    lut[STT_RubyCenterPerCharacter] =
+        &SystemMessageTextParser::ParseStringToken<STT_RubyCenterPerCharacter>;
+    lut[STT_AltLineBreak] =
+        &SystemMessageTextParser::ParseStringToken<STT_LineBreak>;
+    lut[STT_Character] =
+        &SystemMessageTextParser::ParseStringToken<STT_Character>;
+
+    return lut;
+  }();
+
+  CurrentColors = ColorTable[0];
+
+  StringToken token;
+  do {
+    token.Read(string);
+    const TokenParserProc parser = tokenParserLUT[token.Type];
+    if (parser != nullptr) std::invoke(parser, this, token);
+  } while (token.Type != STT_EndOfString);
+
+  FinishLine(Glyphs.size());
+}
+
+void SystemMessageTextParser::ParseString(TextPage& page,
+                                          Vm::Sc3VmThread* string) {
+  Reset();
+  Glyphs.swap(page.Glyphs);
+  RubyChunks.swap(page.RubyChunks);
+
+  ModeInfo = TextModesInfo[SystemMesMessageModeIdx];
+  FontSize = ModeInfo.TextGlyphSize.y;
+
+  ParseString(string);
+
+  Glyphs.swap(page.Glyphs);
+  RubyChunks.swap(page.RubyChunks);
+
+  page.SetBounds();
 }
 
 }  // namespace Impacto

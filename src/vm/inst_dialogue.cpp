@@ -14,6 +14,7 @@
 #include "../hud/tipsnotification.h"
 #include "../data/savesystem.h"
 #include "../data/tipssystem.h"
+#include "../profile/data/tipssystem.h"
 #include "../ui/ui.h"
 #include "interface/input.h"
 #include "../text/dialoguepage.h"
@@ -280,7 +281,8 @@ VmInstruction(InstMesSetID) {
   int dialoguePageId = 0;
 
   PopUint8(type);
-  switch (type) {
+  uint8_t kind = type & 0x7F;
+  switch (kind) {
     case 0: {  // SetSavePointPage0
       if (Profile::Vm::UseReturnIds) {
         PopUint16(savePointId);
@@ -531,7 +533,7 @@ VmInstruction(InstMes) {
   bool voiced = type & 1;
   bool acted = type & (1 << 1);
   bool sync = type & (1 << 3);
-  bool MSB = type & (1 << 7);
+  bool msb = type & (1 << 7);
 
   std::optional<int> audioId;
   int animationId = 0;
@@ -540,21 +542,16 @@ VmInstruction(InstMes) {
   if (acted) animationId = ExpressionEval(thread);
 
   if (!acted && characterId == 32) characterId = 0;
-  // Original InstMes (Game.exe 0x441630): the line id slot is a plain u16
-  // label number only in the non-MSB path; when the MSB bit is set the id is
-  // a full expression evaluated in place (FUN_0041db30 + FUN_00444fe0
-  // resolver). Reading a fixed u16 for MSB desynchronises the instruction
-  // pointer.
-  uint32_t lineId;
-  if (MSB) {
+  int lineId;
+  uint32_t line;
+  if (msb) {
     lineId = ExpressionEval(thread);
+    line = MsbGetStrAddress(thread->ScriptBufferId, lineId);
   } else {
     PopUint16(lineIdTemp);
     lineId = lineIdTemp;
+    line = ScriptGetStrAddress(thread->ScriptBufferId, lineId);
   }
-  const uint32_t line =
-      MSB ? MsbGetStrAddress(thread->ScriptBufferId, lineId)
-          : ScriptGetStrAddress(thread->ScriptBufferId, lineId);
 
   if (!(ScrWork[Profile::Vm::ScrWorkMesStructSize * thread->DialoguePageId +
                 SW_MESWIN0TYPE] &
@@ -576,21 +573,12 @@ VmInstruction(InstMes) {
   }
 
   uint32_t oldIp = thread->IpOffset;
-  // MSB strings resolve into the .msb blob: switch the thread to the msb
-  // alias buffer (see MsbScriptBufferAliasBase) so the parser reads the
-  // string from the right memory, and restore the script buffer afterwards.
-  uint32_t oldScriptBufferId = thread->ScriptBufferId;
-  if (MSB) {
-    thread->ScriptBufferId += MsbScriptBufferAliasBase;
-    thread->IpOffset = line;
-    dialoguePage.AddString(thread, audioId, acted, animationId, characterId);
-    thread->ScriptBufferId = oldScriptBufferId;
-    thread->IpOffset = oldIp;
-  } else {
-    thread->IpOffset = line;
-    dialoguePage.AddString(thread, audioId, acted, animationId, characterId);
-    thread->IpOffset = oldIp;
-  }
+  thread->IpOffset = line;
+
+  const bool previousMsb = thread->UseMSBBuffers;
+  thread->UseMSBBuffers = msb;
+  dialoguePage.AddString(thread, audioId, acted, animationId, characterId);
+  thread->UseMSBBuffers = previousMsb;
   ResetInstruction;
   if (!GetFlag(SF_MESSAVEPOINT_SSP + thread->DialoguePageId)) {
     if (!(ScrWork[thread->DialoguePageId * Profile::Vm::ScrWorkMesStructSize +
@@ -813,9 +801,9 @@ VmInstruction(InstSetNGmoji) {
   PopString(endingPuncts);
   PopString(startingPuncts);
 
-  StringToken::AddFlags({thread->ScriptBufferId, startingPuncts},
+  StringToken::AddFlags({ScriptBuffers, thread->ScriptBufferId, startingPuncts},
                         +CharacterTypeFlags::WordStartingPunct);
-  StringToken::AddFlags({thread->ScriptBufferId, endingPuncts},
+  StringToken::AddFlags({ScriptBuffers, thread->ScriptBufferId, endingPuncts},
                         +CharacterTypeFlags::WordEndingPunct);
 }
 VmInstruction(InstMesRev) {
@@ -823,6 +811,8 @@ VmInstruction(InstMesRev) {
   PopUint8(type);
   switch (type) {
     case 0:  // DispInit
+      if (Profile::Vm::GameInstructionSet == InstructionSet::MO6TW)
+        UI::BacklogMenuPtr->Show();
       ImpLogSlow(LogLevel::Warning, LogChannel::VMStub,
                  "STUB instruction SetMesModeFormat(type: DispInit)\n");
       break;
@@ -831,6 +821,8 @@ VmInstruction(InstMesRev) {
                  "STUB instruction SetMesModeFormat(type: Main)\n");
       break;
     case 2:  // AllCls
+      if (Profile::Vm::GameInstructionSet == InstructionSet::MO6TW)
+        UI::BacklogMenuPtr->Hide();
       ImpLogSlow(LogLevel::Warning, LogChannel::VMStub,
                  "STUB instruction SetMesModeFormat(type: AllCls)\n");
       break;
@@ -962,6 +954,7 @@ VmInstruction(InstSel) {
     case 0: {  // SelInit
       if (Profile::Vm::GameInstructionSet == InstructionSet::Dash ||
           Profile::Vm::GameInstructionSet == InstructionSet::CC ||
+          Profile::Vm::GameInstructionSet == InstructionSet::LCCSwitch ||
           Profile::Vm::GameInstructionSet == InstructionSet::MO8) {
         PopUint16(savepointid);
         // SF_MESSAVEPOINT_SSP + dialog page's field 5 in decompile?
@@ -983,26 +976,32 @@ VmInstruction(InstSel) {
     case 1: {
       PopUint16(selStrNum);
       auto offset = ScriptGetStrAddress(thread->ScriptBufferId, selStrNum);
-      UI::SelectionMenuPtr->AddChoice(
-          {.ScriptBufferId = thread->ScriptBufferId, .IpOffset = offset});
+      UI::SelectionMenuPtr->AddChoice({.Buffers = {},
+                                       .BufferId = thread->ScriptBufferId,
+                                       .IpOffset = offset});
       break;
     }
     case 0x81: {
       PopMsbString(line);
-      UI::SelectionMenuPtr->AddChoice(line);
+      UI::SelectionMenuPtr->AddChoice({.Buffers = MsbBuffers,
+                                       .BufferId = thread->ScriptBufferId,
+                                       .IpOffset = line});
     } break;
     case 2: {
       PopUint16(selStrNum);
       auto offset = ScriptGetStrAddress(thread->ScriptBufferId, selStrNum);
-      UI::SelectionMenuPtr->AddChoice(
-          {.ScriptBufferId = thread->ScriptBufferId, .IpOffset = offset});
+      UI::SelectionMenuPtr->AddChoice({.Buffers = {},
+                                       .BufferId = thread->ScriptBufferId,
+                                       .IpOffset = offset});
       PopExpression(arg2);
       break;
     }
     case 0x82: {
       PopMsbString(line);
       PopExpression(arg2);
-      UI::SelectionMenuPtr->AddChoice(line);
+      UI::SelectionMenuPtr->AddChoice({.Buffers = MsbBuffers,
+                                       .BufferId = thread->ScriptBufferId,
+                                       .IpOffset = line});
     } break;
   }
 }
@@ -1138,12 +1137,13 @@ VmInstruction(InstNameID) {
   switch (type) {
     case 0:
       if (Profile::Vm::GameInstructionSet == InstructionSet::CC ||
+          Profile::Vm::GameInstructionSet == InstructionSet::LCCSwitch ||
           Profile::Vm::GameInstructionSet == InstructionSet::MO8 ||
           Profile::Vm::GameInstructionSet == InstructionSet::CHN) {
         PopLocalLabel(namePlateDataBlock);
         Sc3Stream namePlateData(
             &ScriptBuffers[thread->ScriptBufferId][namePlateDataBlock]);
-        if (!Profile::Vm::UseMsbStrings) InitNamePlateData(namePlateData);
+        InitNamePlateData(namePlateData);
       } else if (Profile::Vm::GameInstructionSet == InstructionSet::MO6TW) {
         PopExpression(arg1);
         PopExpression(arg2);
@@ -1180,14 +1180,14 @@ VmInstruction(InstTips) {
       uint32_t tipsDataSize =
           ScriptGetLabelSize(thread->ScriptBufferId, tipsLabelNum);
       TipsSystem::DataInit(thread->ScriptBufferId, tipsDataAdr, tipsDataSize);
-      if (Profile::Vm::GameInstructionSet == InstructionSet::CC &&
-          UI::TipsMenuPtr) {
+      if (Profile::TipsSystem::Type == TipsSystem::TipsSystemType::CCLCC) {
         UI::TipsMenuPtr->Init();
       }
     } break;
     case 1:  // TipsInit
       TipsSystem::UpdateTipRecords();
-      if (Profile::Vm::GameInstructionSet != InstructionSet::CC &&
+      if ((Profile::Vm::GameInstructionSet != InstructionSet::CC ||
+           Profile::Vm::GameInstructionSet == InstructionSet::LCCSwitch) &&
           UI::TipsMenuPtr) {
         UI::TipsMenuPtr->Init();
       }
@@ -1205,7 +1205,8 @@ VmInstruction(InstTips) {
       break;
     case 5:
       TipsSystem::UpdateTipRecords();
-      if (Profile::Vm::GameInstructionSet != InstructionSet::CC &&
+      if ((Profile::Vm::GameInstructionSet != InstructionSet::CC ||
+           Profile::Vm::GameInstructionSet == InstructionSet::LCCSwitch) &&
           UI::TipsMenuPtr) {
         UI::TipsMenuPtr->Init();
       }
@@ -1243,29 +1244,25 @@ VmInstruction(InstSetRevMes) {
 
   // Original SetRevMes (Game.exe 0x444060): with the expression bit set the
   // line id is an expression resolved through the MSB resolver (FUN_0041db30
-  // + FUN_00444fe0) and the string lives in the .msb blob (alias buffer);
+  // + FUN_00444fe0) and the string lives in the .msb blob;
   // otherwise it is a u16 label number inside the script (FUN_00444f90).
   int lineId;
-  BufferOffsetContext lineCtx;
+  uint32_t line;
   if (expression) {
     lineId = ExpressionEval(thread);
-    lineCtx = {.ScriptBufferId = MsbScriptBufferAliasBase +
-                                 thread->ScriptBufferId,
-               .IpOffset = MsbGetStrAddress(thread->ScriptBufferId, lineId)};
+    line = MsbGetStrAddress(thread->ScriptBufferId, lineId);
   } else {
     PopUint16(lineIdTemp);
     lineId = lineIdTemp;
-    lineCtx = {.ScriptBufferId = thread->ScriptBufferId,
-               .IpOffset = ScriptGetStrAddress(thread->ScriptBufferId,
-                                               lineId)};
+    line = ScriptGetStrAddress(thread->ScriptBufferId, lineId);
   }
 
   uint32_t scriptId = LoadedScriptMetas[thread->ScriptBufferId].Id;
 
   SaveSystem::SetLineRead(scriptId, lineId);
   UI::BacklogMenuPtr->AddMessage(
-      lineCtx, audioId,
-      animationId);
+      {.Buffers = expression ? std::span(MsbBuffers) : std::span(ScriptBuffers), .BufferId = thread->ScriptBufferId, .IpOffset = line},
+      audioId, animationId);
 }
 
 void ChkMesSkip(float dt) {

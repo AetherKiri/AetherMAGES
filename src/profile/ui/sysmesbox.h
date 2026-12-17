@@ -9,11 +9,11 @@ namespace SysMesBox {
 
 inline Impacto::UI::SysMesBoxType Type = Impacto::UI::SysMesBoxType::None;
 
+// MO8 lays out plain system messages in native pixel coordinates.
 inline float TextFontSize;
+inline float TextLineHeight;
 inline float TextMiddleY;
 inline float TextX;
-inline float TextLineHeight;
-inline float TextMarginY;
 inline float AnimationSpeed;
 inline float FadeInDuration;
 inline float FadeOutDuration;

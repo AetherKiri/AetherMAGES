@@ -195,6 +195,22 @@ static void HandleFlicks(SDL_TouchFingerEvent const& fingerUpEvent,
   }
 }
 
+static bool HandleKeyEvent(SDL_KeyboardEvent const* evt) {
+  CurrentInputDevice = Device::Keyboard;
+#if !defined(__ANDROID__) && !defined(__SWITCH__) && !defined(IMPACTO_HOST_GPU)
+  // Fullscreen toggle: Alt-Enter or F11
+  if (evt->down && ((evt->mod & SDL_KMOD_ALT && evt->key == SDLK_RETURN) ||
+                    evt->key == SDLK_F11)) {
+    Window->ToggleFullscreen();
+    return true;
+  }
+#endif
+  KeyboardButtonWentDown[evt->scancode] =
+      (evt->down && !KeyboardButtonIsDown[evt->scancode]);
+  KeyboardButtonIsDown[evt->scancode] = evt->down;
+  return true;
+}
+
 bool HandleEvent(SDL_Event const* ev) {
   switch (ev->type) {
     case SDL_EVENT_GAMEPAD_ADDED: {
@@ -208,6 +224,7 @@ bool HandleEvent(SDL_Event const* ev) {
       SDL_MouseMotionEvent const* evt = &ev->motion;
       CurMousePos = SDLMouseCoordsToDesign((int)evt->x, (int)evt->y);
       CurrentInputDevice = Device::Mouse;
+      CursorStationaryTime = 0.0f;
       return true;
     }
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -219,6 +236,7 @@ bool HandleEvent(SDL_Event const* ev) {
       }
       CurMousePos = SDLMouseCoordsToDesign((int)evt->x, (int)evt->y);
       CurrentInputDevice = Device::Mouse;
+      CursorStationaryTime = 0.0f;
       MouseButtonWentDown[evt->button] =
           (evt->down && !MouseButtonIsDown[evt->button]);
       MouseButtonIsDown[evt->button] = evt->down;
@@ -228,6 +246,7 @@ bool HandleEvent(SDL_Event const* ev) {
     case SDL_EVENT_MOUSE_WHEEL: {
       SDL_MouseWheelEvent const* evt = &ev->wheel;
       CurrentInputDevice = Device::Mouse;
+      CursorStationaryTime = 0.0f;
       MouseWheelDeltaX += evt->x;
       MouseWheelDeltaY += evt->y;
       return true;
@@ -235,16 +254,13 @@ bool HandleEvent(SDL_Event const* ev) {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP: {
       SDL_KeyboardEvent const* evt = &ev->key;
-      CurrentInputDevice = Device::Keyboard;
-      KeyboardButtonWentDown[evt->scancode] =
-          (evt->down && !KeyboardButtonIsDown[evt->scancode]);
-      KeyboardButtonIsDown[evt->scancode] = evt->down;
-      return true;
+      return HandleKeyEvent(evt);
     }
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
     case SDL_EVENT_GAMEPAD_BUTTON_UP: {
       SDL_GamepadButtonEvent const* evt = &ev->gbutton;
       CurrentInputDevice = Device::Controller;
+      CursorStationaryTime = CursorHideDuration;
       SDL_GamepadButton button = NormalizeFaceButton(
           evt->which, static_cast<SDL_GamepadButton>(evt->button));
 
@@ -270,6 +286,7 @@ bool HandleEvent(SDL_Event const* ev) {
 
       if (axisIsDownLight) {
         CurrentInputDevice = Device::Controller;
+        CursorStationaryTime = CursorHideDuration;
       }
 
       ControllerAxisIsDownLight[evt->axis] = axisIsDownLight;

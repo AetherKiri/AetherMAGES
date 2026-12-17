@@ -179,11 +179,16 @@ void Configure() {
     MovieDiskExtraOpPlayId = EnsureGetMember<int>("MovieDiskExtraOpPlayId");
   }
 
-  AlbumMenuGuideSprite = EnsureGetMember<Sprite>("AlbumMenuGuideSprite");
+  LibraryMenuId = EnsureGetMember<int>("LibraryMenuId");
+
+  AlbumMenuGuideSprite =
+      EnsureGetMember<UI::ButtonPrompt>("AlbumMenuGuideSprite");
   AlbumMenuCGViewerGuideSprite =
-      EnsureGetMember<Sprite>("AlbumMenuCGViewerGuideSprite");
-  MusicMenuGuideSprite = EnsureGetMember<Sprite>("MusicMenuGuideSprite");
-  MovieMenuGuideSprite = EnsureGetMember<Sprite>("MovieMenuGuideSprite");
+      EnsureGetMember<UI::ButtonPrompt>("AlbumMenuCGViewerGuideSprite");
+  MusicMenuGuideSprite =
+      EnsureGetMember<UI::ButtonPrompt>("MusicMenuGuideSprite");
+  MovieMenuGuideSprite =
+      EnsureGetMember<UI::ButtonPrompt>("MovieMenuGuideSprite");
   GetAlbumTbl();
 
   UI::LibraryMenuPtr = new UI::CCLCC::LibraryMenu();

@@ -24,7 +24,7 @@ void Configure() {
   MenuTitleText = EnsureGetMember<Sprite>("MenuTitleText");
 
   ButtonPromptPosition = EnsureGetMember<glm::vec2>("ButtonPromptPosition");
-  ButtonPromptSprite = EnsureGetMember<Sprite>("ButtonPromptSprite");
+  ButtonPromptSprite = EnsureGetMember<UI::ButtonPrompt>("ButtonPromptSprite");
 
   PlatinumTrophySprite = EnsureGetMember<Sprite>("PlatinumTrophySprite");
   PlatinumTrophyPos = EnsureGetMember<glm::vec2>("PlatinumTrophyPos");
@@ -54,10 +54,13 @@ void Configure() {
   EntryDescriptionOffset = EnsureGetMember<glm::vec2>("EntryDescriptionOffset");
   EntryDescriptionFontSize = EnsureGetMember<float>("EntryDescriptionFontSize");
   EntryIconOffset = EnsureGetMember<glm::vec2>("EntryIconOffset");
+  EntryRarityIconOffset = EnsureGetMember<glm::vec2>("EntryRarityIconOffset");
   EntryDefaultNameTextTableId =
       EnsureGetMember<uint32_t>("EntryDefaultNameTextTableId");
   EntryDefaultNameStringNum =
       EnsureGetMember<uint32_t>("EntryDefaultNameStringNum");
+  EntryLockedTextColorIndex =
+      EnsureGetMember<size_t>("EntryLockedTextColorIndex");
 
   CurrentPageNumPos = EnsureGetMember<glm::vec2>("CurrentPageNumPos");
   PageNumSeparatorSlash =
@@ -76,6 +79,7 @@ void Configure() {
       EnsureGetMember<uint32_t>("TrophyCountHintStringNum");
   TrophyCountHintLabelPos =
       EnsureGetMember<glm::vec2>("TrophyCountHintLabelPos");
+  TrophyCountLabelOffset = EnsureGetMember<glm::vec2>("TrophyCountLabelOffset");
   TrophyCountFontSize = EnsureGetMember<float>("TrophyCountFontSize");
 
   auto drawType = EnsureGetMember<Game::DrawComponentType>("DrawType");

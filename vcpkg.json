@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
-  "builtin-baseline": "62159a45e18f3a9ac0548628dcaf74fcb60c6ff9",
+  "builtin-baseline": "ea49500a3353603af1190ca9a786a9015d638ea0",
   "dependencies": [
     "sdl3",
     {
@@ -14,6 +14,7 @@
     "openal-soft",
     "libogg",
     "libvorbis",
+    "opus",
     "zlib",
     {
       "name": "avcpp",
@@ -63,11 +64,16 @@
     },
     {
       "name": "sdl3",
-      "version": "3.4.0"
+      "version": "3.4.10",
+      "port-version": 1
     },
     {
-      "name": "openal-soft",
-      "version": "1.25.1"
+      "name": "zlib",
+      "version": "1.3.1"
+    },
+    {
+      "name": "libass",
+      "version": "0.17.4"
     }
   ]
 }

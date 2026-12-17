@@ -3,6 +3,7 @@
 #include "../../inputsystem.h"
 #include "../../mem.h"
 #include "../../profile/scriptvars.h"
+#include "../../profile/vm.h"
 #include "../../vm/interface/input.h"
 #include "../../vm/thread.h"
 #include "../../profile/dialogue.h"
@@ -23,7 +24,12 @@ BacklogEntry::BacklogEntry(Vm::BufferOffsetContext scrCtx,
 
   Impacto::Vm::Sc3VmThread dummy;
   dummy.IpOffset = scrCtx.IpOffset;
-  dummy.ScriptBufferId = scrCtx.ScriptBufferId;
+  dummy.ScriptBufferId = scrCtx.BufferId;
+  if (!scrCtx.Buffers.empty()) {
+    dummy.SetStringIp(scrCtx);
+  } else {
+    dummy.UseMSBBuffers = Profile::Vm::UseMsbStrings;
+  }
   Page.AddString(&dummy);
 
   Bounds = GetTextBounds(Page.Glyphs);

@@ -4,6 +4,7 @@
 #include "../../mem.h"
 #include "../../profile/scriptvars.h"
 #include "../../profile/dialogue.h"
+#include "../../profile/vm.h"
 #include "../../profile/ui/tipsmenu.h"
 #include "../../profile/games/chlcc/tipsmenu.h"
 #include "../../profile/games/chlcc/commonmenu.h"
@@ -287,12 +288,13 @@ void TipsMenu::TipOnClick(Button* target) {
 
 void TipsMenu::Init() {
   auto onClick = [this](auto* btn) { return TipOnClick(btn); };
+  bool hasNewTips = false;
   int currentCategoryId = -1;
 
   // String of characters by which tips are sorted, taken from _system script
-  auto [scriptBufId, catStrAddr] =
+  auto [buffers, bufferId, catStrAddr] =
       Vm::ScriptGetTextTableStrAddress(TipsStringTable, CategoryStringIndex);
-  uint8_t* categoryString = &Vm::ScriptBuffers[scriptBufId][catStrAddr];
+  uint8_t* categoryString = &buffers[bufferId][catStrAddr];
   ItemsList.Clear();
   TipViewItems.Clear();
   Group* allTipsGroup = new Group(this);
@@ -391,6 +393,7 @@ void TipsMenu::Init() {
       currentY += TipListYPadding;
     }
     if (newTipsGroup->Children.size() > 1) {
+      hasNewTips = true;
       ItemsList.Add(newTipsGroup);
       newTipsGroup->Bounds = TipsListBounds;
       newTipsGroup->RenderingBounds = TipsListRenderBounds;
@@ -428,6 +431,9 @@ void TipsMenu::Init() {
     } else {
       delete unreadTipsGroup;
     }
+  }
+  if (!GetFlag(SF_TITLEMODE) && hasNewTips) {
+    ItemsList.Next();
   }
 
   TipsEntriesScrollbar =
@@ -606,18 +612,15 @@ void TipsMenu::SwitchToTipId(int id) {
   CurrentTipPage = 1;
   TipsSystem::SetTipUnreadState(id, false);
   TipsSystem::SetTipNewState(id, false);
-  auto tipsScriptBufferId = TipsSystem::GetTipsScriptBufferId();
+  auto [buffers, tipsScriptBufferId] = TipsSystem::GetTipsScriptBufferCtx();
 
   auto tipRecord = TipsSystem::GetTipRecord(id);
-  Name->SetText(Vm::BufferOffsetContext{.ScriptBufferId = tipsScriptBufferId,
-                                        .IpOffset = tipRecord->StringAdr[0]},
-                {0.0f, 0.0f}, NameFontSize, RendererOutlineMode::BottomRight,
-                DefaultColorIndex);
-  Pronunciation->SetText(
-      Vm::BufferOffsetContext{.ScriptBufferId = tipsScriptBufferId,
-                              .IpOffset = tipRecord->StringAdr[1]},
-      {0.0f, 0.0f}, PronunciationFontSize, RendererOutlineMode::BottomRight,
-      DefaultColorIndex);
+  auto nameStr = TipsSystem::GetTextStringStream(id, 0);
+  auto pronunciationStr = TipsSystem::GetTextStringStream(id, 1);
+  Name->SetText(nameStr, {0.0f, 0.0f}, NameFontSize,
+                RendererOutlineMode::BottomRight, DefaultColorIndex);
+  Pronunciation->SetText(pronunciationStr, {0.0f, 0.0f}, PronunciationFontSize,
+                         RendererOutlineMode::BottomRight, DefaultColorIndex);
   // Right alignment
   Name->MoveTo(NameInitialBounds.GetPos() -
                glm::vec2{Name->Bounds.Width, 0.0f});
@@ -626,7 +629,9 @@ void TipsMenu::SwitchToTipId(int id) {
 
   const int sortedTipId =
       static_cast<TipsEntryButton*>(CurrentlyFocusedElement)->Id;
-  Number->SetText(fmt::format("{:4d}", sortedTipId + 1), NumberBounds.GetPos(),
+  const glm::vec2 numberPosition =
+      NumberText->Bounds.GetPos() + glm::vec2{NumberText->Bounds.Width, 0.0f};
+  Number->SetText(fmt::format("{:4d}", sortedTipId + 1), numberPosition,
                   NumberFontSize, RendererOutlineMode::BottomRight,
                   DefaultColorIndex);
 
@@ -635,8 +640,9 @@ void TipsMenu::SwitchToTipId(int id) {
 
   TextPage.Clear();
   Vm::Sc3VmThread dummy;
-  dummy.IpOffset = tipRecord->StringAdr[3];
   dummy.ScriptBufferId = tipsScriptBufferId;
+  dummy.UseMSBBuffers = Profile::Vm::UseMsbStrings;
+  dummy.IpOffset = tipRecord->StringAdr[3];
   TextPage.AddString(&dummy);
 }
 
@@ -662,9 +668,11 @@ void TipsMenu::AdvanceTipPage(TipAdvanceMode mode) {
   }
 
   TextPage.Clear();
+  auto [buffers, tipsScriptBufferId] = TipsSystem::GetTipsScriptBufferCtx();
   Vm::Sc3VmThread dummy;
+  dummy.ScriptBufferId = tipsScriptBufferId;
+  dummy.UseMSBBuffers = Profile::Vm::UseMsbStrings;
   dummy.IpOffset = currentRecord->StringAdr[3 + CurrentTipPage - 1];
-  dummy.ScriptBufferId = TipsSystem::GetTipsScriptBufferId();
   TextPage.AddString(&dummy);
   CurrentPage->SetSprite(CurrentPageSprites[CurrentTipPage]);
 }

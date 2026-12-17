@@ -22,7 +22,7 @@ class HostWindow final : public BaseWindow {
     WindowDimensionsChanged = true;
   }
   void SwapRTs() override {}
-  void Update() override {}
+  void UpdateImpl() override {}
   void Draw() override {}
   void Shutdown() override {}
  protected:

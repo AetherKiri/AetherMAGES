@@ -10,7 +10,7 @@ struct RubyChunk {
   size_t FirstBaseCharacter = 0;
   size_t BaseLength = 0;
   std::vector<ProcessedTextGlyph> Text;
-  std::vector<uint16_t> RawText;
+  std::vector<uint32_t> RawText;
   bool CenterPerCharacter = false;
 
   void FinishBase(size_t glyphCount) {
@@ -20,6 +20,7 @@ struct RubyChunk {
 
 class TextPage {
  public:
+  TextPage() = default;
   virtual ~TextPage() = default;
 
   virtual void Clear();
@@ -30,6 +31,8 @@ class TextPage {
   virtual void Render(float alpha, Fonts::RendererOutlineMode outlineMode =
                                        Fonts::RendererOutlineMode::Full);
 
+  virtual RectF SetBounds();
+
   std::vector<RubyChunk> RubyChunks;
   std::vector<ProcessedTextGlyph> Glyphs;
 
@@ -39,10 +42,6 @@ class TextPage {
   float CurrentLineTopMargin = 0.0f;
 
  protected:
-  TextPage() = default;
-
-  virtual RectF SetBounds();
-
   size_t LastLineStart = 0;
 };
 

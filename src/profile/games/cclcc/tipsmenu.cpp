@@ -14,15 +14,14 @@ namespace CCLCC {
 namespace TipsMenu {
 
 void Configure() {
-  TipsGuideSprite = EnsureGetMember<Sprite>("TipsGuideSprite");
+  TipsGuideSprite = EnsureGetMember<UI::ButtonPrompt>("TipsGuideSprite");
   TipsHighlightedSprite = EnsureGetMember<Sprite>("TipsHighlightedSprite");
   TipsHighlightedTabSprite =
       EnsureGetMember<Sprite>("TipsHighlightedTabSprite");
   TipsNewSprite = EnsureGetMember<Sprite>("TipsNewSprite");
   TipsHighlightedTabAdder = EnsureGetMember<int>("TipsHighlightedTabAdder");
 
-  TipsGuideX = EnsureGetMember<int>("TipsGuideX");
-  TipsGuideY = EnsureGetMember<int>("TipsGuideY");
+  TipsGuidePosition = EnsureGetMember<glm::vec2>("TipsGuidePosition");
 
   TipsTextTableIndex = EnsureGetMember<int>("TipsTextTableIndex");
   TipsTextSortStringIndex = EnsureGetMember<int>("TipsTextSortStringIndex");

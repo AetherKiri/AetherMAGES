@@ -16,6 +16,7 @@
 #include "subtitle.h"
 #include "game.h"
 #include "patch.h"
+#include "vm.h"
 #include "../text/textpage.h"
 #include "../text/text.h"
 #include "../game.h"
@@ -155,7 +156,7 @@ static void DefineEnums() {
   DefineEnum<TextAlignment>(LuaState);
   DefineEnum<GameFeature>(LuaState);
   DefineEnum<CharacterTypeFlags>(LuaState);
-  DefineEnum<Vm::InstructionSet>(LuaState);
+  DefineEnum<Impacto::Vm::InstructionSet>(LuaState);
   DefineEnum<Impacto::Game::DrawComponentType>(LuaState);
   DefineEnum<SaveSystem::SaveDataType>(LuaState);
   DefineEnum<AchievementSystem::AchievementDataType>(LuaState);
@@ -205,6 +206,7 @@ static void DefineEnums() {
   DefineEnum<TextModeInfo::NameAlignmentType>(LuaState);
   DefineEnum<TextModeInfo::WaitIconDispModeType>(LuaState);
   DefineEnum<BgEff::BgEffTypeEnum>(LuaState);
+  DefineEnum<Vm::StringUnitEncoding>(LuaState);
 }
 
 void Init() {
@@ -291,16 +293,15 @@ void ConfigureGameProfile() {
   std::string const& gameProfilePath = activeGameDef.GameProfile;
   RunLuaScript(gameProfilePath.c_str());
   if (activePatch) {
-    auto patchProfilePathItr = activeGameDef.Patch.find(*activePatch);
-    if (patchProfilePathItr == activeGameDef.Patch.end()) {
-      ImpLog(
-          LogLevel::Fatal, LogChannel::Profile,
-          "Patch is enabled but patch.lua path is missing for patch profile {} "
-          "in game {} definition\n",
-          *activePatch, UserConfig::GetActiveGame());
+    auto const* patchPath = activeGameDef.Patch.Find(*activePatch);
+    if (patchPath == nullptr) {
+      ImpLog(LogLevel::Fatal, LogChannel::Profile,
+             "\'{}\' Patch is enabled but patch.lua path is missing in game {} "
+             "definition\n",
+             *activePatch, UserConfig::GetActiveGame());
       throw std::runtime_error("Patch profile is missing from game definition");
     }
-    RunLuaScript(patchProfilePathItr->second.c_str());
+    RunLuaScript(patchPath->c_str());
   }
   ImpLog(LogLevel::Info, LogChannel::Profile,
          "Profile for {:s} loaded successfully.\n",
