@@ -7,8 +7,6 @@
 namespace Impacto {
 namespace Io {
 
-struct TextMetaEntry;
-
 struct FolderArchiveParameters {
   std::optional<std::string> OrderFilePath;
   std::optional<std::string> WhitelistPattern;
@@ -23,6 +21,10 @@ class FSFolderArchive : public VfsArchive {
                         std::optional<FolderArchiveParameters> params);
 
  private:
+  struct TextMetaEntry : FileMeta {
+    std::string FullPath;
+  };
+
   static IoError SortTOCLexicographically(
       FSFolderArchive* result, std::filesystem::path const& rootPath);
   static IoError SortTOCByOrderFile(FSFolderArchive* result,

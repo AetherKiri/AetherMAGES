@@ -20,7 +20,7 @@
 
 namespace Impacto {
 
-#ifdef __APPLE__
+#ifdef IMPACTO_MACOS_SYSTEM_UI
 namespace MacOS {
 void HideSystemUI(bool hide);
 }
@@ -506,7 +506,7 @@ bool BaseWindow::HandleWindowEvents(SDL_Event const* evt) {
     if (!UserConfig::GetActiveGame().empty()) {
       UserConfig::ActiveGameSettings().Display = CurrentMode;
     }
-#ifdef __APPLE__
+#ifdef IMPACTO_MACOS_SYSTEM_UI
     MacOS::HideSystemUI(CurrentMode == DisplayMode::Borderless);
 #endif
     Update();

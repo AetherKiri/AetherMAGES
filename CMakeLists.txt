@@ -1410,12 +1410,16 @@ if (NOT DEFINED IMPACTO_DISABLE_DX9)
     )
 endif ()
 
-if (APPLE)
+# Cocoa presentation controls are only needed by the standalone macOS window.
+if (CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND NOT IMPACTO_EMBEDDED)
+    enable_language(OBJCXX)
+    set_property(SOURCE src/renderer/window.cpp APPEND PROPERTY
+        COMPILE_DEFINITIONS IMPACTO_MACOS_SYSTEM_UI)
     list(APPEND Impacto_Src
         macos/renderer/window.mm
     )
     set_source_files_properties(
-        macos/renderer/window
+        macos/renderer/window.mm
         PROPERTIES
         SKIP_PRECOMPILE_HEADERS ON
         COMPILE_FLAGS "-std=c++20" 
