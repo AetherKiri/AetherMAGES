@@ -7,8 +7,7 @@ root.TipsMenu = {
     TransitionOutDuration = 0.4,
     BackgroundSprite = "TipsBookLayer",
     TipsGuideSprite = "TipsGuide",
-    TipsGuideX = 0,
-    TipsGuideY = 990,
+    TipsGuidePosition = { X = 0, Y = 989},
     TipsNewSprite = "TipsNewSprite",
     TipsHighlightedSprite = "TipsHighlightedSprite",
 
@@ -76,12 +75,6 @@ root.Sprites["TipsNewSprite"] = {
 root.Sprites["TipsHighlightedSprite"] = {
     Sheet = "Tips",
     Bounds = { X = 517, Y = 1208, Width = 740, Height = 40 }
-};
-
-root.SpriteSheets["TipsMask"] = {
-    Path = { Mount = "system", Id = 29 },
-    DesignWidth = 1920,
-    DesignHeight = 1080
 };
 
 root.Sprites["TipsScrollThumb"] = {

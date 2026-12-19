@@ -32,7 +32,7 @@ void Configure() {
   CurrentTipBackgroundSprite =
       EnsureGetMember<Sprite>("CurrentTipBackgroundSprite");
   ButtonPromptPosition = EnsureGetMember<glm::vec2>("ButtonPromptPosition");
-  ButtonPromptSprite = EnsureGetMember<Sprite>("ButtonPromptSprite");
+  ButtonPromptSprite = EnsureGetMember<UI::ButtonPrompt>("ButtonPromptSprite");
 
   TipsStringTable = EnsureGetMember<int>("TipsStringTable");
   CategoryStringIndex = EnsureGetMember<int>("CategoryStringIndex");
@@ -50,7 +50,6 @@ void Configure() {
   }
   NumberLabelPosition = EnsureGetMember<glm::vec2>("NumberLabelPosition");
   NumberLabelFontSize = EnsureGetMember<float>("NumberLabelFontSize");
-  NumberBounds = EnsureGetMember<RectF>("NumberBounds");
   NumberFontSize = EnsureGetMember<float>("NumberFontSize");
 
   DefaultColorIndex = EnsureGetMember<int>("DefaultColorIndex");

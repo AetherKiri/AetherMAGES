@@ -128,6 +128,19 @@ Renderer::~Renderer() {
   glDeleteSamplers((GLsizei)Samplers.size(), Samplers.data());
 }
 
+void Renderer::ClearFramebuffer(size_t buffer, glm::vec4 color) {
+  const bool scissorWasEnabled = ScissorEnabled;
+  if (scissorWasEnabled) glDisable(GL_SCISSOR_TEST);
+
+  glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+  glStencilMask(0xFF);
+
+  glClearColor(color.r, color.g, color.b, color.a);
+  glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+
+  if (scissorWasEnabled) glEnable(GL_SCISSOR_TEST);
+}
+
 void Renderer::Init() {
   if (IsInit) return;
   ImpLog(LogLevel::Info, LogChannel::Render,
@@ -281,6 +294,13 @@ uint32_t Renderer::SubmitTexture(TexFmt format, uint8_t* buffer, int width,
       case TexFmt_U8:
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
         return {GL_R8, GL_RED};
+      case TexFmt_UA8:
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 2);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, GL_RED);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_G, GL_RED);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_RED);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_GREEN);
+        return {GL_RG8, GL_RG};
 
       default:
         throw std::invalid_argument(

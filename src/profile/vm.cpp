@@ -20,6 +20,9 @@ void Configure() {
   TryGetMember<bool>("UseSeparateMsbArchive", UseSeparateMsbArchive);
   TryGetMember<int>("MsbLanguage", MsbLanguage);
   TryGetMember<bool>("RestartMaskUsesThreadAlpha", RestartMaskUsesThreadAlpha);
+  TryGetMember<decltype(StringEncodingType)>("StringEncodingType",
+                                             StringEncodingType);
+  TryGetMember<uint8_t>("StringIdSize", StringIdSize);
 
   ScrWorkChaStructSize = EnsureGetMember<int>("ScrWorkChaStructSize");
   ScrWorkChaOffsetStructSize =

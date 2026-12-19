@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../../spritesheet.h"
+#include "../../../ui/buttonprompt.h"
 
 namespace Impacto {
 namespace Profile {
@@ -18,7 +19,7 @@ inline float MenuTitleTextAngle;
 inline Sprite MenuTitleText;
 
 inline glm::vec2 ButtonPromptPosition;
-inline Sprite ButtonPromptSprite;
+inline UI::ButtonPrompt ButtonPromptSprite;
 
 inline Sprite PlatinumTrophySprite;
 inline glm::vec2 PlatinumTrophyPos;
@@ -47,8 +48,10 @@ inline float EntryNameFontSize;
 inline glm::vec2 EntryDescriptionOffset;
 inline float EntryDescriptionFontSize;
 inline glm::vec2 EntryIconOffset;
+inline glm::vec2 EntryRarityIconOffset;
 inline uint32_t EntryDefaultNameTextTableId;
 inline uint32_t EntryDefaultNameStringNum;
+inline size_t EntryLockedTextColorIndex;
 
 inline glm::vec2 CurrentPageNumPos;
 inline Sprite PageNumSeparatorSlash;
@@ -60,6 +63,7 @@ inline std::array<Sprite, 10> ReachablePageNums;
 inline uint32_t TrophyCountHintTextTableId;
 inline uint32_t TrophyCountHintStringNum;
 inline glm::vec2 TrophyCountHintLabelPos;
+inline glm::vec2 TrophyCountLabelOffset;
 inline float TrophyCountFontSize;
 
 void Configure();

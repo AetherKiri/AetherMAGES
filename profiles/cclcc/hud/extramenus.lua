@@ -226,10 +226,7 @@ root.ExtraMenus = {
         },
         MovieDiskPlayIds = {54, 53, 52, 51},
 
-        MovieExtraVideosEnabled = true,
-        MovieDiskExtraOp = "MovieDiskExtraOp",
-        MovieDiskExtraOpHighlight = "MovieDiskExtraOpHighlight",
-        MovieDiskExtraOpPlayId = 62
+        LibraryMenuId = 8,
     }
 };
 
@@ -344,7 +341,7 @@ root.Sprites["LoveMovieSelect"] = {
 -- Album Menu
 root.Sprites["AlbumMenuCGViewerGuide"] = {
     Sheet = "LibraryMenu",
-    Bounds = { X = 0, Y = 1880, Width = 1920, Height = 59 },
+    Bounds = { X = 0, Y = 1881, Width = 1920, Height = 59 },
 };
 
 root.Sprites["AlbumMenuGuide"] = {
@@ -366,19 +363,9 @@ for i = 0, 3 do
     root.ExtraMenus.LibraryMenu.MovieDiskHighlightSprites[#root.ExtraMenus.LibraryMenu.MovieDiskHighlightSprites + 1] = "MovieDiskHighlightSprites" .. i;
 end
 
-root.Sprites["MovieDiskExtraOp"] = {
-    Sheet = "MovMenu",
-    Bounds = { X = 2300, Y = 0, Width = 575, Height = 575 },
-};
-
-root.Sprites["MovieDiskExtraOpHighlight"] = {
-    Sheet = "MovMenu",
-    Bounds = { X = 2300, Y = 575 + 9, Width = 575, Height = 575 },
-};
-
 root.Sprites["MovieMenuGuide"] = {
     Sheet = "MovMenu",
-    Bounds = { X = 0, Y = 1169, Width = 1920, Height = 59 },
+    Bounds = { X = 0, Y = 1170, Width = 1920, Height = 59 },
 };
 
 
@@ -386,7 +373,7 @@ root.Sprites["MovieMenuGuide"] = {
 
 root.Sprites["MusicMenuGuide"] = {
     Sheet = "MusicMenu",
-    Bounds = { X = 0, Y = 1292, Width = 1920, Height = 59 },
+    Bounds = { X = 0, Y = 1293, Width = 1920, Height = 59 },
 };
 root.Sprites["MusicItemsBackground"] = {
     Sheet = "MusicMenu",

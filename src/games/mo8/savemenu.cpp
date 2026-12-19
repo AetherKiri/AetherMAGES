@@ -53,7 +53,8 @@ std::vector<ProcessedTextGlyph> SaveTitleLine(int title, int line,
     const size_t address = strings + read(at + (1 + Profile::Vm::MsbLanguage) * 4);
     if (address >= msb.size()) return {};
     Vm::Sc3VmThread dummy;
-    dummy.ScriptBufferId = table.scriptBufferId + Vm::MsbScriptBufferAliasBase;
+    dummy.ScriptBufferId = table.scriptBufferId;
+    dummy.UseMSBBuffers = true;
     dummy.IpOffset = static_cast<uint32_t>(address);
     return TextLayoutPlainLine(
         &dummy, 255, *Profile::Dialogue::DialogueFont, EntryFontSize,

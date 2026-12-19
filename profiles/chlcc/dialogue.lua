@@ -24,6 +24,7 @@ root.Sprites["SkipIconSprite"] = {
 };
 
 root.Dialogue = {
+    SystemMesMessageModeIdx = 8,
     TipsMessageModeIdx = 7,
     TipsColorIndex = 0,
     ErinBoxSprite = "ErinBox",
@@ -36,10 +37,10 @@ root.Dialogue = {
     ADVBoxSprite = "ADVBox",
     SecondaryADVBoxSprite =  "SecondaryADVBox",
     ADVBoxPos = { X = 0, Y = 508 },
-    FadeOutDuration = 0.33,
-    FadeInDuration = 0.33,
-    TextFadeInDuration = 0.33,
-    TextFadeOutDuration = 0.33,
+    FadeOutDuration = 32 / 60,
+    FadeInDuration = 32 / 60,
+    TextFadeInDuration = 16 / 60,
+    TextFadeOutDuration = 16 / 60,
     DialogueBoxCurrentType = DialogueBoxType.CHLCC,
     NVLBoxMaxOpacity = 0.55,
 

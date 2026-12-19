@@ -4,6 +4,7 @@
 #ifdef IMPACTO_HOST_GPU
 #include "../host/gameroot.h"
 #endif
+#include "../io/fsfolderarchive.h"
 
 namespace Impacto {
 namespace Profile {
@@ -15,11 +16,30 @@ void Configure() {
     EnsurePushMemberOfType("Mounts", LUA_TTABLE);
     ForEachProfileTable<std::string>([](std::string const& name) {
       ForEachProfileArray([&name](size_t index) {
-        std::string file(EnsureGetArrayElement<std::string>());
+        if (lua_istable(LuaState, -1)) {
+          auto path = TryGetMember<std::string>("Path");
+          if (!path) {
+            std::string error = fmt::format(
+                "Mount table for \"{:s}\" (index {:d}) is missing \"Path\"",
+                name, index);
+            ImpLog(LogLevel::Fatal, LogChannel::Profile, "{:s}\n", error);
+            throw std::runtime_error(error);
+          }
+
+          std::optional<Io::FolderArchiveParameters> parameters =
+              EnsureGetArrayElement<Io::FolderArchiveParameters>();
+
 #ifdef IMPACTO_HOST_GPU
-        file = Host::ResolveArchivePath(file);
+          *path = Host::ResolveArchivePath(*path);
 #endif
-        Io::VfsMount(name, file);
+          Io::VfsMount(name, *path, parameters);
+        } else {
+          std::string file(EnsureGetArrayElement<std::string>());
+#ifdef IMPACTO_HOST_GPU
+          file = Host::ResolveArchivePath(file);
+#endif
+          Io::VfsMount(name, file);
+        }
       });
     });
     Pop();

@@ -154,7 +154,7 @@ void LibraryMenu::Update(float dt) {
   if (ScrWork[SW_SYSSUBMENUCT] < 32 && State == Shown) {
     Hide();
   } else if (ScrWork[SW_SYSSUBMENUCT] > 0 && State == Hidden &&
-             (ScrWork[SW_SYSSUBMENUNO] == 8)) {
+             (ScrWork[SW_SYSSUBMENUNO] == LibraryMenuId)) {
     Show();
   }
   const auto* albumMenuPtr = static_cast<AlbumMenu*>(UI::AlbumMenuPtr);
@@ -163,7 +163,7 @@ void LibraryMenu::Update(float dt) {
   const bool cgViewerActive =
       CurrentLibraryMenu == LibraryMenuPageType::Album &&
       albumMenuPtr->CGViewer;
-  if (State == Shown && ScrWork[SW_SYSSUBMENUNO] == 8) {
+  if (State == Shown && ScrWork[SW_SYSSUBMENUNO] == LibraryMenuId) {
     if (!moviePlaying && !cgViewerActive) {
       UpdateInput(dt);
       if ((Vm::Interface::PADinputButtonWentDown & Vm::Interface::PAD1B) ||
@@ -268,7 +268,7 @@ void LibraryMenu::Render() {
                        LibraryIndexPosition + leftSpritesOffset, col);
   MainItems.Render();
 
-  const auto* const submenuGuideSprite = [&]() -> Sprite* {
+  const auto* const submenuGuideSprite = [&]() -> const ButtonPrompt* {
     switch (CurrentLibraryMenu) {
       case LibraryMenuPageType::Album:
         if (cgViewerActive) {
@@ -288,7 +288,7 @@ void LibraryMenu::Render() {
     albumMenuPtr->RenderCGViewer();
   }
 
-  if (ScrWork[SW_SYSSUBMENUNO] == 8) {
+  if (ScrWork[SW_SYSSUBMENUNO] == LibraryMenuId) {
     CommonMenu::DrawOverlay();
     if (GetFlag(SF_TITLEMODE)) {
       CommonMenu::DrawSmoke(Profile::CCLCC::SystemMenu::SmokeOpacityNormal *
@@ -297,16 +297,23 @@ void LibraryMenu::Render() {
   }
 
   if (submenuGuideSprite) {
-    Renderer->DrawSprite(*submenuGuideSprite,
+    UI::DrawButtonPrompt(*submenuGuideSprite,
                          LibraryButtonGuidePosition + leftSpritesOffset,
                          col * glm::vec4{glm::vec3(1.0f), submenuFadeProgress});
   }
 
-  // This is technically a double render but menus always render after videos
-  // so what can you do.
+  constexpr int noMoviePlaying = 255;
   if (CurrentLibraryMenu == LibraryMenuPageType::Movie &&
-      Video::Players[0]->IsPlaying) {
-    Video::VideoRender(1);
+      ScrWork[SW_MOVIEMODE_CUR] != noMoviePlaying) {
+    Renderer->DrawQuad(RectF(0.0f, 0.0f, Profile::Game::DesignWidth,
+                             Profile::Game::DesignHeight),
+                       glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
+
+    // This is technically a double render but menus always render after videos
+    // so what can you do.
+    if (Video::Players[0]->IsPlaying) {
+      Video::VideoRender(1);
+    }
   }
 }
 

@@ -34,7 +34,7 @@ namespace Dialogue {
 
 using namespace Impacto::Fonts;
 
-constexpr int NO_NAME = 0xffff;
+constexpr uint32_t NO_NAME = 0xffffffff;
 
 inline Sprite ADVBoxSprite;
 inline glm::vec2 ADVBoxPos;
@@ -65,6 +65,8 @@ inline RendererOutlineMode REVNameOutlineMode = RendererOutlineMode::Full;
 
 inline size_t TipsMessageModeIdx;
 inline int TipsColorIndex = 0;
+
+inline size_t SystemMesMessageModeIdx;
 
 inline glm::vec2 KeyWaitIconPos;
 inline glm::vec2 WaitIconOffset;

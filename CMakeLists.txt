@@ -18,7 +18,6 @@ endif()
 
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" APP_VERSION)
 string(STRIP "${APP_VERSION}" APP_VERSION)
-string(REGEX REPLACE "\\.$" "" APP_VERSION "${APP_VERSION}")
 
 project("impacto" VERSION ${APP_VERSION})
 SET(APP_VERSION_SHORT)
@@ -131,7 +130,6 @@ set(Impacto_Src
     src/profile/hud/loadingdisplay.cpp
     src/profile/hud/datedisplay.cpp
     src/profile/hud/tipsnotification.cpp
-    src/profile/hud/achievementnotification.cpp
 
     src/profile/ui/commonmenu.cpp
     src/profile/ui/systemmenu.cpp
@@ -145,7 +143,9 @@ set(Impacto_Src
     src/profile/ui/extramenus.cpp
     src/profile/ui/trophymenu.cpp
     src/profile/ui/helpmenu.cpp
+    src/profile/overlay/helpmenu.cpp
     src/profile/ui/gamespecific.cpp
+    src/profile/ui/buttonprompticons.cpp
 
     src/profile/games/rne/tilebackground.cpp
     src/profile/games/rne/systemmenu.cpp
@@ -259,6 +259,8 @@ set(Impacto_Src
     src/games/cclcc/delusiontrigger.cpp
     src/games/cclcc/yesnotrigger.cpp
     src/games/cclcc/savesystem.cpp
+    src/games/cclcc/savesystem_ps4.cpp
+    src/games/cclcc/savesystem_switch.cpp
     src/games/cclcc/systemmenu.cpp
     src/games/cclcc/helpmenu.cpp
 
@@ -296,7 +298,6 @@ set(Impacto_Src
     src/hud/skipicondisplay.cpp
     src/hud/waiticondisplay.cpp
     src/hud/tipsnotification.cpp
-    src/hud/achievementnotification.cpp
 
     src/hud/cc/dialoguebox.cpp
     src/hud/cc/nametagdisplay.cpp
@@ -364,6 +365,7 @@ set(Impacto_Src
     src/ui/widgets/cclcc/tipsentrybutton.cpp
     src/ui/widgets/cclcc/tipstabgroup.cpp
     src/ui/gamespecific.cpp
+    src/ui/buttonprompt.cpp
 
     src/stbi_impl.c
 
@@ -421,6 +423,7 @@ set(Impacto_Src
     src/audio/atrac9audiostream.cpp
     src/audio/adxaudiostream.cpp
     src/audio/hcaaudiostream.cpp
+    src/audio/lopusaudiostream.cpp
 
     src/video/videosystem.cpp
     src/video/videoplayer.cpp
@@ -507,7 +510,6 @@ set(Impacto_Header
     src/profile/hud/loadingdisplay.h
     src/profile/hud/datedisplay.h
     src/profile/hud/tipsnotification.h
-    src/profile/hud/achievementnotification.h
 
     src/profile/ui/commonmenu.h
     src/profile/ui/systemmenu.h
@@ -521,7 +523,9 @@ set(Impacto_Header
     src/profile/ui/extramenus.h
     src/profile/ui/trophymenu.h
     src/profile/ui/helpmenu.h
+    src/profile/overlay/helpmenu.h
     src/profile/ui/gamespecific.h
+    src/profile/ui/buttonprompticons.h
 
     src/profile/games/rne/tilebackground.h
     src/profile/games/rne/systemmenu.h
@@ -663,7 +667,6 @@ set(Impacto_Header
     src/hud/skipicondisplay.h
     src/hud/waiticondisplay.h
     src/hud/tipsnotification.h
-    src/hud/achievementnotification.h
 
     src/hud/cc/dialoguebox.h
     src/hud/cc/nametagdisplay.h
@@ -728,6 +731,7 @@ set(Impacto_Header
     src/ui/widgets/cclcc/optionsslider.h
     src/ui/widgets/cclcc/optionsvoiceslider.h
     src/ui/gamespecific.h
+    src/ui/buttonprompt.h
 
     src/renderer/3d/camera.h
     src/renderer/3d/model.h
@@ -776,7 +780,17 @@ set(Impacto_Header
     src/vm/inst_misc.h
     src/vm/inst_movie.h
     src/vm/inst_sound.h
+    src/vm/opcodetables_cc.h
+    src/vm/opcodetables_chlcc.h
+    src/vm/opcodetables_chn.h
+    src/vm/opcodetables_darling.h
+    src/vm/opcodetables_dash.h
+    src/vm/opcodetables_lccswitch.h
+    src/vm/opcodetables_mo6tw.h
+    src/vm/opcodetables_mo7.h
+    src/vm/opcodetables_mo8.h
     src/vm/opcodetables_rne.h
+    src/vm/opcodetables_sgps3.h
 
     src/vm/interface/scene3d.h
     src/vm/interface/input.h
@@ -792,6 +806,7 @@ set(Impacto_Header
     src/audio/atrac9audiostream.h
     src/audio/adxaudiostream.h
     src/audio/hcaaudiostream.h
+    src/audio/lopusaudiostream.h
 
     src/video/videosystem.h
     src/video/videoplayer.h
@@ -1094,6 +1109,7 @@ else ()
     endif()
     find_package(Ogg CONFIG REQUIRED)
     find_package(Vorbis CONFIG REQUIRED)
+    find_package(Opus CONFIG REQUIRED)
     find_package(WebP CONFIG REQUIRED)
 
     list(APPEND Impacto_Libs
@@ -1103,6 +1119,7 @@ else ()
         Ogg::ogg
         Vorbis::vorbis
         Vorbis::vorbisfile
+        Opus::opus
     )
 
     if (NX)
@@ -1194,8 +1211,39 @@ if (NOT DEFINED IMPACTO_DISABLE_IMGUI)
 
     list(APPEND Impacto_Src src/debugmenu.cpp)
     list(APPEND Impacto_Header src/debugmenu.h)
-    list(APPEND Impacto_Src src/overlay.cpp)
-    list(APPEND Impacto_Header src/overlay.h)
+
+    list(APPEND Impacto_Src
+        src/profile/overlay/overlay.cpp
+
+        src/overlay/overlay.cpp
+        src/overlay/updater.cpp
+        src/overlay/utils.cpp
+
+        src/overlay/aboutpage.cpp
+        src/overlay/achievementspage.cpp
+        src/overlay/enhancementspage.cpp
+        src/overlay/helppage.cpp
+        src/overlay/settingspage.cpp
+
+        src/overlay/notification/toastnotification.cpp
+        src/overlay/notification/achievementnotification.cpp
+    )
+    list(APPEND Impacto_Header
+        src/profile/overlay/overlay.h
+
+        src/overlay/overlay.h
+        src/overlay/updater.h
+        src/overlay/utils.h
+
+        src/overlay/aboutpage.h
+        src/overlay/achievementspage.h
+        src/overlay/enhancementspage.h
+        src/overlay/helppage.h
+        src/overlay/settingspage.h
+
+        src/overlay/notification/toastnotification.h
+        src/overlay/notification/achievementnotification.h
+    )
 
     if (NOT DEFINED IMPACTO_DISABLE_OPENGL)
         list(APPEND imgui_src
@@ -1224,6 +1272,8 @@ if (NOT DEFINED IMPACTO_DISABLE_IMGUI)
         PRIVATE ${SDL3_INCLUDE_DIRS}
     )
 
+
+    target_compile_definitions(imgui PUBLIC IMGUI_DEFINE_MATH_OPERATORS)
 
     if (NX)
         target_compile_definitions(imgui PRIVATE IMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS=1)
@@ -1360,6 +1410,24 @@ if (NOT DEFINED IMPACTO_DISABLE_DX9)
     )
 endif ()
 
+# Cocoa presentation controls are only needed by the standalone macOS window.
+if (CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND NOT IMPACTO_EMBEDDED)
+    enable_language(OBJCXX)
+    set_property(SOURCE src/renderer/window.cpp APPEND PROPERTY
+        COMPILE_DEFINITIONS IMPACTO_MACOS_SYSTEM_UI)
+    list(APPEND Impacto_Src
+        macos/renderer/window.mm
+    )
+    set_source_files_properties(
+        macos/renderer/window.mm
+        PROPERTIES
+        SKIP_PRECOMPILE_HEADERS ON
+        COMPILE_FLAGS "-std=c++20" 
+    )
+    find_library(COCOA_LIBRARY Cocoa REQUIRED)
+    list(APPEND Impacto_Libs ${COCOA_LIBRARY})
+endif ()
+
 configure_file(src/version.h.in ${PROJECT_BINARY_DIR}/include/version.h)
 
 if(ANDROID AND NOT IMPACTO_EMBEDDED)
@@ -1433,6 +1501,7 @@ if (APPLE AND NOT IMPACTO_EMBEDDED)
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}"
         MACOSX_BUNDLE_GUI_IDENTIFIER "com.committeeofzero.impacto"
         MACOSX_BUNDLE_ICON_FILE "icon.icns"
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/macos/Impacto.plist.in"
         INSTALL_RPATH "@executable_path/../Frameworks"
         BUILD_WITH_INSTALL_RPATH TRUE
     )
@@ -1473,7 +1542,7 @@ if (IMPACTO_WARNINGS)
         target_compile_options(impacto PRIVATE -Wall -Wextra -Wno-unused-parameter)
     elseif (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
         message(STATUS "Enabling warnings for MSVC")
-        target_compile_options(impacto PRIVATE /W4 /external:anglebrackets /external:W0 /wd4100 /wd4324 /w15038 /w44388 /w44062)
+        target_compile_options(impacto PRIVATE /W4 /external:anglebrackets /external:W0 /wd4100 /wd4324 /w15038 /w44388 /w44062 /wd4702)
     else ()
         message(WARNING "Unknown compiler, not enabling warnings")
     endif ()

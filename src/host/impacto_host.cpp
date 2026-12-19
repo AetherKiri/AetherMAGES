@@ -152,7 +152,7 @@ class NullWindow : public Impacto::BaseWindow {
   void SetDimensions(int width, int height, int msaa,
                      float renderScale) override {}
   void SwapRTs() override {}
-  void Update() override {}
+  void UpdateImpl() override {}
   void Draw() override {}
   void Shutdown() override {}
 
@@ -460,7 +460,9 @@ ImpactoHostResult DoOpenGame(HostState* st, std::string gameRoot,
 
     // Embedded builds select the host renderer at compile time; audio goes
     // into the host FIFO bridge instead of a device backend.
+#ifndef IMPACTO_DISABLE_OPENGL
     UserConfig::AdvancedSettings.ActiveRenderer = RendererType::OpenGL;
+#endif
     UserConfig::AdvancedSettings.ActiveAudioBackend =
         AudioBackendType::Host;
     UserConfig::CommonSettings.LogLvl = st->Level;

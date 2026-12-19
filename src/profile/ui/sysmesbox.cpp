@@ -31,17 +31,16 @@ void Configure() {
     } else if (Type == SysMesBoxType::CC) {
       CC::SysMesBox::Configure();
     } else if (Type == SysMesBoxType::MO8) {
+      TextFontSize = EnsureGetMember<float>("TextFontSize");
+      TextLineHeight = EnsureGetMember<float>("TextLineHeight");
       CHLCC::SysMesBox::Configure();
       UI::SysMesBox::Factory = []() -> UI::SysMesBox* {
         return new UI::MO8::SysMesBox();
       };
     }
 
-    TextFontSize = EnsureGetMember<float>("TextFontSize");
     TextMiddleY = EnsureGetMember<float>("TextMiddleY");
     TextX = EnsureGetMember<float>("TextX");
-    TextLineHeight = EnsureGetMember<float>("TextLineHeight");
-    TextMarginY = EnsureGetMember<float>("TextMarginY");
     AnimationSpeed = EnsureGetMember<float>("AnimationSpeed");
     FadeInDuration = EnsureGetMember<float>("FadeInDuration");
     FadeOutDuration = EnsureGetMember<float>("FadeOutDuration");

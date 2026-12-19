@@ -41,6 +41,9 @@ root.Vm = {
     ScrWorkCaptureEffectInfoStructSize = 2,
 };
 
+include(root.BasePaths.RootProfilesDir .. '/chlcc/sprites.lua');
+
+include(root.BasePaths.RootProfilesDir .. '/common/buttonprompt.lua');
 include(root.BasePaths.RootProfilesDir .. '/common/scriptinput.lua');
 include(root.BasePaths.RootProfilesDir .. '/common/scriptvars.lua');
 include(root.BasePaths.RootProfilesDir .. '/chlcc/scriptinput.lua');
@@ -48,10 +51,9 @@ include(root.BasePaths.RootProfilesDir .. '/chlcc/scriptvars.lua');
 include(root.BasePaths.RootProfilesDir .. '/chlcc/savedata.lua');
 include(root.BasePaths.RootProfilesDir .. '/chlcc/tipssystem.lua');
 include(root.BasePaths.RootProfilesDir .. '/chlcc/vfs.lua');
-include(root.BasePaths.RootProfilesDir .. '/chlcc/sprites.lua');
 include(root.BasePaths.RootProfilesDir .. '/common/animation.lua');
 include(root.BasePaths.RootProfilesDir .. '/common/charset.lua');
-include(root.BasePaths.RootProfilesDir .. '/common/achievementnotification.lua');
+include(root.BasePaths.RootProfilesDir .. '/common/overlay.lua');
 include(root.BasePaths.RootProfilesDir .. '/chlcc/charset.lua');
 include(root.BasePaths.RootProfilesDir .. '/chlcc/font.lua');
 include(root.BasePaths.RootProfilesDir .. '/chlcc/dialogue.lua');
@@ -70,5 +72,6 @@ include(root.BasePaths.RootProfilesDir .. '/chlcc/hud/tipsnotification.lua');
 include(root.BasePaths.RootProfilesDir .. '/chlcc/hud/optionsmenu.lua');
 include(root.BasePaths.RootProfilesDir .. '/chlcc/hud/extramenus.lua');
 include(root.BasePaths.RootProfilesDir .. '/chlcc/hud/trophymenu.lua');
+include(root.BasePaths.RootProfilesDir .. '/chlcc/hud/helpmenu.lua');
 include(root.BasePaths.RootProfilesDir .. '/chlcc/gamespecific.lua');
 include(root.BasePaths.RootProfilesDir .. '/chlcc/waveeffects.lua');

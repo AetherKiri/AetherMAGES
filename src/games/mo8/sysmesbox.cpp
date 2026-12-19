@@ -23,8 +23,8 @@ using namespace Widgets;
 
 void SysMesBox::Init() {
   ChoiceMade = false;
-  MessageCount = 0;
-  ChoiceCount = 0;
+  Messages.clear();
+  Choices.clear();
   CurrentlyFocusedElement = nullptr;
   MessageItems.reset();
   ChoiceItems.reset();
@@ -37,8 +37,7 @@ void SysMesBox::Init() {
 
 std::vector<ProcessedTextGlyph> SysMesBox::Layout(Vm::BufferOffsetContext ctx) {
   Vm::Sc3VmThread dummy;
-  dummy.ScriptBufferId = ctx.ScriptBufferId;
-  dummy.IpOffset = ctx.IpOffset;
+  dummy.SetStringIp(ctx);
   return TextLayoutPlainLine(
       &dummy, 255, *Profile::Dialogue::DialogueFont, TextFontSize,
       Profile::Dialogue::ColorTable[0], 1.0f, glm::vec2(0.0f),
@@ -46,17 +45,17 @@ std::vector<ProcessedTextGlyph> SysMesBox::Layout(Vm::BufferOffsetContext ctx) {
 }
 
 void SysMesBox::AddMessage(Vm::BufferOffsetContext ctx) {
-  if (MessageCount >= static_cast<int>(Messages.size())) return;
-  Messages[MessageCount] = Layout(ctx);
-  MessageWidths[MessageCount] = GetTextWidth(Messages[MessageCount]);
-  ++MessageCount;
+  if (Messages.size() >= 8) return;
+  auto& page = Messages.emplace_back();
+  page.Glyphs = Layout(ctx);
+  page.SetBounds();
 }
 
 void SysMesBox::AddChoice(Vm::BufferOffsetContext ctx) {
-  if (ChoiceCount >= static_cast<int>(Choices.size())) return;
-  Choices[ChoiceCount] = Layout(ctx);
-  ChoiceWidths[ChoiceCount] = GetTextWidth(Choices[ChoiceCount]);
-  ++ChoiceCount;
+  if (Choices.size() >= 8) return;
+  auto& page = Choices.emplace_back();
+  page.Glyphs = Layout(ctx);
+  page.SetBounds();
 }
 
 void SysMesBox::FocusChoice(Widget* choice) {
@@ -72,43 +71,51 @@ void SysMesBox::Show() {
   ChoiceItems->FocusLock = false;
   // Game.exe 0x42dce0: message baseline 264*1.5, row step 34*1.5;
   // choices at 432*1.5, with 40*1.5 gaps, ending at x1488.
-  float width = 0.0f;
-  for (int i = 0; i < MessageCount; ++i)
-    width = std::max(width, MessageWidths[i]);
-  const float messageX = std::max(BoxX + 96.0f, TextX - width / 2.0f);
-  for (int i = 0; i < MessageCount; ++i) {
-    if (Messages[i].empty()) continue;
-    const auto offset = glm::vec2(messageX, TextMiddleY + i * TextLineHeight) -
-                        Messages[i].front().Position;
-    for (auto& glyph : Messages[i]) glyph.Move(offset);
-    SquishText(Messages[i], Box.ScaledWidth() - 192.0f, messageX);
-  }
-  float total = 0.0f;
-  for (int i = 0; i < ChoiceCount; ++i) total += ChoiceWidths[i];
-  total += std::max(ChoiceCount - 1, 0) * ChoicePadding;
-  float x = ChoiceXBase - total;
-  for (int i = 0; i < ChoiceCount; ++i) {
-    if (!Choices[i].empty()) {
-      const auto offset = glm::vec2(x, ChoiceY) - Choices[i].front().Position;
-      for (auto& glyph : Choices[i]) glyph.Move(offset);
-    }
-    auto* button = new Button(i, Sprite(), Sprite(), Sprite(), {x, ChoiceY});
-    button->Bounds = RectF(x - 24.0f, ChoiceY - 12.0f,
-                           std::max(ChoiceWidths[i], TextFontSize) + 48.0f,
-                           TextFontSize + 60.0f);
-    button->OnClickHandler = [this](Button* target) {
-      ScrWork[SW_SYSSEL] = target->Id;
-      ChoiceMade = true;
-    };
-    ChoiceItems->Add(button, FDIR_RIGHT);
-    x += ChoiceWidths[i] + ChoicePadding;
-  }
+  AddMessageItems();
+  AddChoiceItems();
   ChoiceItems->Show();
   if (!ChoiceItems->Children.empty())
     FocusChoice(ChoiceItems->Children.front());
   LastFocusedMenu = nullptr;
   Menu::Show();
   FadeAnimation.StartIn();
+}
+
+void SysMesBox::AddMessageItems() {
+  float width = 0.0f;
+  for (size_t i = 0; i < Messages.size(); ++i)
+    width = std::max(width, GetTextWidth(Messages[i].Glyphs));
+  const float messageX = std::max(BoxX + 96.0f, TextX - width / 2.0f);
+  for (size_t i = 0; i < Messages.size(); ++i) {
+    if (Messages[i].Glyphs.empty()) continue;
+    const auto offset = glm::vec2(messageX, TextMiddleY + i * TextLineHeight) -
+                        Messages[i].Glyphs.front().Position;
+    for (auto& glyph : Messages[i].Glyphs) glyph.Move(offset);
+    SquishText(Messages[i].Glyphs, Box.ScaledWidth() - 192.0f, messageX);
+  }
+}
+
+void SysMesBox::AddChoiceItems() {
+  float total = 0.0f;
+  for (size_t i = 0; i < Choices.size(); ++i) total += GetTextWidth(Choices[i].Glyphs);
+  total += (Choices.empty() ? 0 : Choices.size() - 1) * ChoicePadding;
+  float x = ChoiceXBase - total;
+  for (size_t i = 0; i < Choices.size(); ++i) {
+    if (!Choices[i].Glyphs.empty()) {
+      const auto offset = glm::vec2(x, ChoiceY) - Choices[i].Glyphs.front().Position;
+      for (auto& glyph : Choices[i].Glyphs) glyph.Move(offset);
+    }
+    auto* button = new Button(static_cast<int>(i), Sprite(), Sprite(), Sprite(), {x, ChoiceY});
+    button->Bounds = RectF(x - 24.0f, ChoiceY - 12.0f,
+                           std::max(GetTextWidth(Choices[i].Glyphs), TextFontSize) + 48.0f,
+                           TextFontSize + 60.0f);
+    button->OnClickHandler = [this](Button* target) {
+      ScrWork[SW_SYSSEL] = target->Id;
+      ChoiceMade = true;
+    };
+    ChoiceItems->Add(button, FDIR_RIGHT);
+    x += GetTextWidth(Choices[i].Glyphs) + ChoicePadding;
+  }
 }
 
 void SysMesBox::Hide() {
@@ -134,11 +141,11 @@ void SysMesBox::Update(float dt) {
     }
   }
   if (State != Shown || !IsFocused || ChoiceMade || !ChoiceItems) return;
-  UpdateInput(dt);
+  Menu::UpdateInput(dt);
   if (CurrentlyFocusedElement)
     ScrWork[SW_SYSSEL] = static_cast<Button*>(CurrentlyFocusedElement)->Id;
   const bool back = GetControlState(ControlType::Back);
-  if (back && ChoiceCount == 2) {
+  if (back && Choices.size() == 2) {
     // Native 0x42d990: Back focuses No; OK confirms the focused choice.
     FocusChoice(ChoiceItems->Children[1]);
   } else {
@@ -157,7 +164,7 @@ void SysMesBox::Update(float dt) {
       choice->UpdateInput(dt);
     }
   }
-  if (ChoiceCount > 0) {
+  if (!Choices.empty()) {
     PADinputButtonWentDown &= ~(PADcustom[5] | PADcustom[6] | PADcustom[10]);
     PADinputMouseWentDown &= ~(PADcustom[5] | PADcustom[6] | PADcustom[10]);
   }
@@ -167,20 +174,20 @@ void SysMesBox::Render() {
   if (State == Hidden) return;
   const glm::vec4 tint(1.0f, 1.0f, 1.0f, FadeAnimation.Progress);
   Renderer->DrawSprite(Box, glm::vec2(BoxX, BoxY), tint);
-  for (int i = 0; i < MessageCount; ++i)
+  for (size_t i = 0; i < Messages.size(); ++i)
     Profile::Dialogue::DialogueFont->DrawProcessedText(
-        Messages[i], tint.a, RendererOutlineMode::Full);
-  for (int i = 0; i < ChoiceCount; ++i) {
-    if (ChoiceItems && ChoiceItems->Children[i]->HasFocus && !Choices[i].empty()) {
-      const auto pos = Choices[i].front().Position;
+        Messages[i].Glyphs, tint.a, RendererOutlineMode::Full);
+  for (size_t i = 0; i < Choices.size(); ++i) {
+    if (ChoiceItems && ChoiceItems->Children[i]->HasFocus && !Choices[i].Glyphs.empty()) {
+      const auto pos = Choices[i].Glyphs.front().Position;
       Renderer->DrawSprite(
           SelectionMiddlePart,
-          RectF(pos.x - 48.0f, ChoiceY + 45.0f, ChoiceWidths[i] + 96.0f,
+          RectF(pos.x - 48.0f, ChoiceY + 45.0f, GetTextWidth(Choices[i].Glyphs) + 96.0f,
                 SelectionMiddlePart.ScaledHeight()),
           tint);
     }
     Profile::Dialogue::DialogueFont->DrawProcessedText(
-        Choices[i], tint.a, RendererOutlineMode::Full);
+        Choices[i].Glyphs, tint.a, RendererOutlineMode::Full);
   }
 }
 

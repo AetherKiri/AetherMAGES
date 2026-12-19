@@ -7,8 +7,9 @@
 namespace Impacto {
 namespace Io {
 
-struct TextMetaEntry : FileMeta {
-  std::string FullPath;
+struct FolderArchiveParameters {
+  std::optional<std::string> OrderFilePath;
+  std::optional<std::string> WhitelistPattern;
 };
 
 class FSFolderArchive : public VfsArchive {
@@ -16,9 +17,18 @@ class FSFolderArchive : public VfsArchive {
   IoError Open(FileMeta* file, Stream** outStream) override;
   IoError GetCurrentSize(FileMeta* file, int64_t& outSize) override;
 
-  static IoError Create(Stream* stream, VfsArchive** outArchive);
+  static IoError Create(Stream* stream, VfsArchive** outArchive,
+                        std::optional<FolderArchiveParameters> params);
 
  private:
+  struct TextMetaEntry : FileMeta {
+    std::string FullPath;
+  };
+
+  static IoError SortTOCLexicographically(
+      FSFolderArchive* result, std::filesystem::path const& rootPath);
+  static IoError SortTOCByOrderFile(FSFolderArchive* result,
+                                    VfsArchive** orderLines);
   std::vector<TextMetaEntry> TOC;
 };
 
